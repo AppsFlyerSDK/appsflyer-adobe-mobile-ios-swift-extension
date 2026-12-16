@@ -1,18 +1,12 @@
-## <a id="manual"> Manual mode
-Starting version `6.13.0`, we support a manual mode to seperate the initialization of the AppsFlyer SDK and the start of the SDK.</br>
-In this case, the AppsFlyer SDK won't start automatically, giving the developer more freedom when to start the AppsFlyer SDK.</br>
-Please note that in manual mode, the developer is required to implement the API ``AppsFlyerLib.shared().start()`` in order to start the SDK.</br> 
-You should set this mode before registering the `MobileCore` Extensions in `AppDelegate`.</br>
-If you are using CMP to collect consent data this feature is needed. See explanation [here](/SendConsentForDMACompliance.md).
-### Example:  
-```swift
-AppsFlyerAdobeExtension.manual = true;
-``` 
-Please look at the example below to see how to start SDK once you want.</br>
-Keep in mind you shouldn't put the `start()` on a lifecycle method.</br>
-To start the AppsFlyer SDK, use the `start()` API, like the following :  
-```swift
-AppsFlyerLib.shared().start()
-AppsFlyerAdobeExtension.manual = false
-```   
-You need to end the manual mode. This will  tell the Extension to call <code>start()</code> from this point.
+## <a id="manual"> Manual mode (removed in 7.x)
+
+Version 7.x removes `AppsFlyerAdobeExtension.manual`.
+
+In 7.x, the extension never starts the AppsFlyer SDK. Your app always calls `AppsFlyerLib.shared().start()`. You decide when to start the SDK, for example after you collect consent.
+
+To migrate:
+
+1. Remove `AppsFlyerAdobeExtension.manual = true` and `AppsFlyerAdobeExtension.manual = false`.
+2. Call `AppsFlyerLib.shared().start()` in the session ready block. See [Set up the SDK and the extension](/Docs/BasicIntegration.md).
+
+For the full list of changes, see [Migrate from 6.x to 7.x](/README.md#migration).

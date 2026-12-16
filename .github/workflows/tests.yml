@@ -1,0 +1,35 @@
+# Reusable job: package unit tests and sample app build on an iPhone simulator.
+# Used by ci.yml and release-QA-workflow.yml.
+name: Tests
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to test
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Unit tests and sample build
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+
+      - name: Run tests
+        run: bash .github/bash_scripts/run-tests.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: xcresult
+          path: build/results/
+          if-no-files-found: ignore
