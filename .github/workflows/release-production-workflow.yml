@@ -1,3 +1,7 @@
+# Production release: runs when a PR from a release branch releases/<M>.x.x/<M>.<m>.x/<X.Y.Z>-rc<N>
+# is merged to main. The merge commit must match tag <X.Y.Z>-rc<N> (release notes excluded), so
+# production contains exactly the code that QA tested. Then it creates tag <X.Y.Z> and the GitHub release.
+# SPM resolves the plugin from this tag.
 name: Release plugin to production
 
 on:
@@ -5,59 +9,78 @@ on:
     types:
       - closed
     branches:
-      - 'main'
-      # - 'dev/add-release-workflow'
+      - main
+
+permissions:
+  contents: read
 
 jobs:
-  Deploy-To-Production:
-    if: github.event.pull_request.merged == true && startsWith(github.head_ref, 'releases/')
-    runs-on: [ios, self-hosted]
+  verify:
+    name: Check release
+    if: >-
+      github.event.pull_request.merged == true &&
+      startsWith(github.head_ref, 'releases/') &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
     steps:
-    - name: Checkout
-      uses: actions/checkout@v3
-    - name: PR branch check
-      uses: mdecoleman/pr-branch-name@1.2.0
-      id: vars
-      with:
-        repo-token: ${{ secrets.CI_GITHUB_TOKEN }}       
-    - name: Determine release tag and release branch
-      run: |
-        TAG=$(echo "${{ steps.vars.outputs.branch }}" | grep -Eo '[0-9]+.[0-9]+.[0-9]+')
-        echo "PLUGIN_VERSION=$TAG" >> $GITHUB_ENV
-        echo "RELEASE_BRANCH_NAME=${{ steps.vars.outputs.branch }}" >> $GITHUB_ENV
-        echo "push new release >> $TAG"   
-        echo "from branch: ${{github.head_ref}}"
-    - name: Create release and tag
-      env:
-        TAG: ${{env.PLUGIN_VERSION}}
-      uses: "actions/github-script@v5"
-      with:
-        script: |
-          try {
-            await github.rest.repos.createRelease({
-              draft: false,
-              generate_release_notes: false,
-              name: process.env.TAG,
-              owner: context.repo.owner,
-              prerelease: false,
-              repo: context.repo.repo,
-              tag_name: process.env.TAG
-            });
-          } catch (error) {
-            core.setFailed(error.message);
-          }
-    - name: Install Cocoapods
-      run: gem install cocoapods      
-    - name: Push to COCOAPODS
-      run: |
-        pod trunk me
-        pod trunk push AppsFlyerAdobeAEPExtension.podspec
-    - name: Notify with SLack
-      uses: slackapi/slack-github-action@v1.23.0
-      with:
-        payload: |
-          {
-            "appsflyer_version": "${{env.PLUGIN_VERSION}}"
-          }
-      env:
-        SLACK_WEBHOOK_URL: ${{ secrets.CI_SLACK_WEBHOOK_URL }}    
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Resolve and check the version
+        id: meta
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          version="$(bash .github/bash_scripts/extract-release-version.sh "$BRANCH" prod)"
+          rc_version="$(bash .github/bash_scripts/extract-release-version.sh "$BRANCH" rc)"
+          bash .github/bash_scripts/validate-release-version.sh prod "$version"
+          bash .github/bash_scripts/check-prod-matches-rc.sh "$rc_version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  release:
+    name: Tag and release
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+      SHA: ${{ github.event.pull_request.merge_commit_sha }}
+      SLACK_WEBHOOK_URL: ${{ secrets.CI_SLACK_WEBHOOK_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          fetch-depth: 0
+
+      - name: Create and push tag
+        run: bash .github/bash_scripts/create-tag.sh "$VERSION" "$SHA" "Release $VERSION"
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$VERSION" > /dev/null 2>&1; then
+            echo "GitHub release $VERSION already exists"
+            exit 0
+          fi
+          awk -v header="### $VERSION" '$0 == header { found = 1; next } found && /^### / { exit } found' RELEASENOTES.md > notes.md
+          gh release create "$VERSION" --verify-tag --title "$VERSION" --notes-file notes.md
+
+      # Optional report: a Slack error must not fail the job after the release.
+      - name: Notify Slack
+        if: env.SLACK_WEBHOOK_URL != ''
+        continue-on-error: true
+        uses: slackapi/slack-github-action@0bc3581177d9a0f8d555e07689384b376528e8fa # v4.1.0
+        with:
+          webhook: ${{ env.SLACK_WEBHOOK_URL }}
+          webhook-type: webhook-trigger
+          payload: |
+            {
+              "appsflyer_version": "${{ needs.verify.outputs.version }}"
+            }

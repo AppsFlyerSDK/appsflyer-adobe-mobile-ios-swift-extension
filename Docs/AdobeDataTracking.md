@@ -1,81 +1,85 @@
-# Track Data with Adobe
-This page is about tracking AppsFlyer data with Adobe. (Conversions and Engagement)
+# Track data with Adobe
 
+This page shows how the extension sends AppsFlyer data to Adobe: conversion data and deep link data.
 
-## Table of content
+## Table of contents
 
+- [Data elements](#data-elements)
+- [Attribution data in Adobe](#attr-data)
+- [Deep link data in Adobe](#deeplink-data)
+- [ECID](#wait-for-ecid)
 
-- [Data Elements](#data-elements)
-- [Attribution Data tracking with Adobe Analytics](#attr-data)
-- [Deeplink Data tracking with Adobe Analytics](#deeplink-data)
-- [Wait for ECID](#wait-for-ecid)
+##  <a id="data-elements"> Data elements
 
-    
-##  <a id="data-elements"> Data Elements
-    
+The extension supports these data elements:
 
-The extension supports the following data elements:
+> The extension sets the data elements in its shared state. It does this only on the first launch, when it receives the conversion data.
 
-> Note that the data elemets are set using shared state in the onConversionDataReceived callback on first launch only.
+| Name            | Key               |
+| --------------  | -----------       |
+|  AppsFlyer ID   |   appsflyer_id    |
+|  Attribution Status   |   af_status    |
+|  Campaign   |   campaign    |
+|  Media Source   |   media_source    |
+|  AppsFlyer SDK Version   |   sdk_version    |
+|  Agency   |   agency    |
+|  Campaign ID   |   campaign_id    |
+|  Click Time   |   click_time    |
+|  Install Time   |   install_time    |
+|  Ad ID   |   ad_id    |
+|  Retargeting Conversion Type   |   retargeting_conversion_type    |
+|  Af Keywords    |   af_keywords    |
 
-| Name            | Key               | 
-| --------------  | -----------       | 
-|  AppsFlyer ID   |   appsflyer_id    | 
-|  Attribution Status   |   af_status    | 
-|  Campaign   |   campaign    | 
-|  Media Source   |   media_source    | 
-|  AppsFlyer SDK Version   |   sdk_version    | 
-|  Agency   |   agency    | 
-|  Campaign ID   |   campaign_id    | 
-|  Click Time   |   click_time    | 
-|  Install Time   |   install_time    | 
-|  Ad ID   |   ad_id    | 
-|  Retargeting Conversion Type   |   retargeting_conversion_type    | 
-|  Af Keywords    |   af_keywords    | 
+The shared state contains:
 
+- The conversion data, without `is_first_launch`.
+- `appsflyer_id`.
+- `sdk_version`.
+- `media_source` with the value `organic`, if the conversion data does not have `media_source`.
 
-For more info on the keys, checkout the AppsFlyer docs [here](https://support.appsflyer.com/hc/en-us/articles/360000726098-Conversion-data-payloads-and-scenarios). <br/>
+For more information about the keys, see [Conversion data payloads and scenarios](https://support.appsflyer.com/hc/en-us/articles/360000726098-Conversion-data-payloads-and-scenarios).
 
-> In order data elements to work, the 'Send Attribution Data to Adobe Analytics' setting in the AppsFlyer extension page must be enabled.
-    
-##  <a id="attr-data"> Attribution Data tracking with Adobe Analytics
+> The data elements work only when the **Send attribution data** setting is on in the Launch configuration.
 
-When the `Send attribution data to Adobe Analytics` setting is enabled, then a Action events is sent from the AppsFlyer extension to adobe analytics. Here is what you need to know about this event:
-1. The event name is "AppsFlyer Attribution Data"
-2. The event values are a copy of the conversion data
-3. The appsflyer_id is added to the event
-4. "appsflyer." is appended to all values 
-5. The event is sent on first launch only
-6. The Event is sent after the `AppsFlyerLibDelegate.onConversionDataSuccess` method is called.
+##  <a id="attr-data"> Attribution data in Adobe
 
-For example here is a sample `organic` "AppsFlyer Attribution Data" event:
+When the **Send attribution data** setting is on, the extension sends the conversion data to Adobe with the name `AppsFlyer Attribution Data`:
+
+- An Adobe Analytics `trackAction` call.
+- An Adobe Edge event. The XDM data is the same context data as in the Analytics call.
+
+The rules:
+
+1. The extension sends the data only on the first launch (`is_first_launch` is `true`).
+2. The context data is a copy of the conversion data, plus `appsflyer_id` and `ecid`.
+3. Each key has the prefix `appsflyer.`.
+4. Each value is a string. Booleans are `"1"` or `"0"`. A null value (`NSNull`) is the string `"<null>"`.
+5. If the SDK reports a conversion data failure, the extension logs it. It sends nothing to Adobe.
+6. If the conversion data arrives before the Launch configuration, the extension keeps it. It sends the data when the configuration arrives and the setting is on.
+
+Organic example of the Analytics event:
 
 ```yaml
 {
         class: Event,
         name: Analytics Track,
-        eventNumber: 13,
-        uniqueIdentifier: a8b5a26a-01d2-****-****-feac597ac2eb,
-        source: com.adobe.eventsource.requestcontent,
         type: com.adobe.eventtype.generic.track,
-        pairId: null,
-        responsePairId: d3371461-****-****-9b7d-3bbafb8d3d52,
-        timestamp: 1589810779830,
+        source: com.adobe.eventsource.requestcontent,
         data: {
             "action" : "AppsFlyer Attribution Data",
             "contextdata" : {
                 "appsflyer.appsflyer_id" : "1589810776752-6880051***1087",
+                "appsflyer.ecid" : "4517********************5729",
                 "appsflyer.af_status" : "Organic",
-                "appsflyer.sdk_version" : "version: 5.3.0 (build 14)",
                 "appsflyer.af_message" : "organic install",
                 "appsflyer.install_time" : "2020-05-18 14:06:19.154",
-                "appsflyer.media_source" : "organic"
+                "appsflyer.is_first_launch" : "1"
             }
         }
     }
 ```
 
-Non-organic example:
+Non-organic example of the Analytics event:
 
 ```yaml
 {
@@ -91,55 +95,64 @@ Non-organic example:
         data: {
             "action" : "AppsFlyer Attribution Data",
             "contextdata" : {
-                "appsflyer.adgroup" : null,
+                "appsflyer.adgroup" : "<null>",
                 "appsflyer.af_click_lookback" : "7d",
-                "appsflyer.sdk_version" : "version: 5.3.0 (build 14)",
-                "appsflyer.esp_name" : null,
-                "appsflyer.is_universal_link" : null,
+                "appsflyer.esp_name" : "<null>",
+                "appsflyer.is_universal_link" : "<null>",
                 "appsflyer.appsflyer_id" : "1589814094317-3288*****557929",
-                "appsflyer.af_cpi" : null,
-                "appsflyer.campaign_id" : null,
+                "appsflyer.ecid" : "4517********************5729",
+                "appsflyer.is_first_launch" : "1",
+                "appsflyer.af_cpi" : "<null>",
+                "appsflyer.campaign_id" : "<null>",
                 "appsflyer.orig_cost" : "0.0",
-                "appsflyer.iscache" : "true",
-                "appsflyer.adgroup_id" : null,
+                "appsflyer.iscache" : "1",
+                "appsflyer.adgroup_id" : "<null>",
                 "appsflyer.match_type" : "id_matching",
                 "appsflyer.advertising_id" : "7ce7ba7d-2b6b-****-****-2158bdf3e2f6",
-                "appsflyer.agency" : null,
+                "appsflyer.agency" : "<null>",
                 "appsflyer.af_status" : "Non-organic",
                 "appsflyer.campaign" : "None",
                 "appsflyer.install_time" : "2020-05-18 15:01:36.502",
                 "appsflyer.media_source" : "af_test",
-                "appsflyer.af_siteid" : null,
+                "appsflyer.af_siteid" : "<null>",
                 "appsflyer.cost_cents_USD" : "0",
-                "appsflyer.adset_id" : null,
-                "appsflyer.redirect_response_data" : null,
-                "appsflyer.is_branded_link" : null,
+                "appsflyer.adset_id" : "<null>",
+                "appsflyer.redirect_response_data" : "<null>",
+                "appsflyer.is_branded_link" : "<null>",
                 "appsflyer.retargeting_conversion_type" : "none",
                 "appsflyer.http_referrer" : "https://test.com/test/",
-                "appsflyer.engmnt_source" : null,
-                "appsflyer.af_sub1" : null,
+                "appsflyer.engmnt_source" : "<null>",
+                "appsflyer.af_sub1" : "<null>",
                 "appsflyer.click_time" : "2020-05-18 15:01:29.170",
-                "appsflyer.af_sub3" : null,
-                "appsflyer.af_sub2" : null,
-                "appsflyer.adset" : null,
-                "appsflyer.af_sub5" : null,
-                "appsflyer.af_sub4" : null
+                "appsflyer.af_sub3" : "<null>",
+                "appsflyer.af_sub2" : "<null>",
+                "appsflyer.adset" : "<null>",
+                "appsflyer.af_sub5" : "<null>",
+                "appsflyer.af_sub4" : "<null>"
             }
         }
     }
 ```
     
-##  <a id="deeplink-data"> Deeplink Data tracking with Adobe Analytics
+##  <a id="deeplink-data"> Deep link data in Adobe
 
+The extension sends each deep link result to Adobe with the name `AppsFlyer Engagement Data`:
 
-When a deeplink is opened, and the `Send attribution data to Adobe Analytics` setting is enabled, then a Action events is sent from the AppsFlyer extension to adobe analytics. Here is what you need to know about this event:
-1. The event name is "AppsFlyer Engagement Data"
-2. The event values are a copy of the attribution deeplink data
-3. The appsflyer_id is added to the event
-4. "appsflyer.af_engagement_" is appended to all values 
-6. The Event is sent after the `AppsFlyerLibDelegate.onAppOpenAttribution` or `DeepLinkDelegate.didResolveDeepLink` method is called.
+- An Adobe Analytics `trackAction` call.
+- An Adobe Edge event. The XDM data is the same context data as in the Analytics call.
 
-For example here is a sample "AppsFlyer Engagement Data" event:
+The rules:
+
+1. For a `found` result, the context data is a copy of the click event parameters.
+2. For a `found` result, the extension also adds `is_deferred`. The value is `"1"` for a deferred deep link and `"0"` for a direct deep link.
+3. Each key has the prefix `appsflyer.af_engagement_`.
+4. For `notFound` and `failure` results, the context data is empty. The extension logs the status.
+5. The **Send attribution data** setting does not apply to deep link results.
+6. The extension does not add `appsflyer_id` to deep link data.
+7. A deep link does not change the extension shared state.
+8. Your deep link delegate and the extension both receive the result.
+
+Example of the Analytics event for a `found` result:
 
 ```yaml
 {
@@ -155,20 +168,22 @@ For example here is a sample "AppsFlyer Engagement Data" event:
         data: {
             "action" : "AppsFlyer Engagement Data",
             "contextdata" : {
-                "appsflyer.af_engagement_scheme" : "appsflyer",
-                "appsflyer.af_engagement_link" : "appsflyer://test",
-                "appsflyer.af_engagement_install_time" : "2020-05-18 14:06:14",
-                "appsflyer.af_engagement_host" : "test",
-                "appsflyer.af_engagement_path" : ""
+                "appsflyer.af_engagement_link" : "https://yourapp.onelink.me/AbCd/summer",
+                "appsflyer.af_engagement_deep_link_value" : "product_123",
+                "appsflyer.af_engagement_campaign" : "summer_sale",
+                "appsflyer.af_engagement_media_source" : "email",
+                "appsflyer.af_engagement_is_deferred" : "0"
             }
         }
     }
 ```
 
-##  <a id="wait-for-ecid"> Wait for ECID
+##  <a id="wait-for-ecid"> ECID
 
-By default the AppsFlyer SDK sets the ExperienceCloudId (ECID) as the CustomerUserID. <br/>
-Setting the `Wait for ECID` setting to true, will guarantee that the ECID will be set on the `first launch`. <br/>
-Use this setting if you must have ECID attached to the install.<br/>
+The extension adds the Adobe Experience Cloud ID (ECID) to the attribution data as `appsflyer.ecid`.
 
-If this setting is set to false, ECID will be set as soon as it is available.
+- The extension reads the ECID from the Adobe Identity extension (`AEPIdentity`). It does not read the ECID from Adobe Edge Identity. If your app registers only Edge Identity, the attribution data has no ECID.
+- If Identity is registered but does not have the ECID yet, the extension waits up to 5 seconds. If the ECID does not arrive in this time, the extension sends the attribution data without the ECID.
+- If Identity is not registered, the extension sends the attribution data without the ECID.
+
+In 7.x, the extension does not set the ECID as the AppsFlyer customer user ID. The **Wait for ECID** setting is not used. To set the ECID as the customer user ID, see [Use the ECID as the customer user ID](/Docs/BasicIntegration.md#use-the-ecid-as-the-customer-user-id).

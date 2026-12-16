@@ -1,3 +1,6 @@
+# Release notes: runs when a PR from a release branch to main opens.
+# Moves releasenotes.<X.Y.Z> into RELEASENOTES.md and pushes the commit to the release branch.
+# The production check ignores release notes, so this commit does not need a new RC.
 name: Prepare plugin for production
 
 on:
@@ -5,30 +8,36 @@ on:
     types:
       - opened
     branches:
-      - 'main'
+      - main
+
+permissions:
+  contents: read
 
 jobs:
-  Prepare-Plugin-For-Production:
-    if: startsWith(github.head_ref, 'releases/')
-    name: Prepare for production after testing the plugin
-    runs-on: macos-latest
+  release-notes:
+    name: Add release notes
+    if: >-
+      startsWith(github.head_ref, 'releases/') &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-    - name: Checkout
-      uses: actions/checkout@v3
-    - name: PR branch check
-      uses: mdecoleman/pr-branch-name@1.2.0
-      id: vars
-      with:
-        repo-token: ${{ secrets.CI_GITHUB_TOKEN }}       
-    - name: Determine release tag and release branch
-      run: |
-        TAG=$(echo "${{ steps.vars.outputs.branch }}" | grep -Eo '[0-9]+.[0-9]+.[0-9]+')
-        echo "from branch: ${{github.head_ref}}"
-        echo "PLUGIN_VERSION=$TAG" >> $GITHUB_ENV  
-    - name: run script
-      run: bash .github/bash_scripts/release.sh ${{env.PLUGIN_VERSION}}  
-    - name: Commit and Push
-      run : |
-        git add .
-        git commit -m"Commited from github action - prepaing the repo for production."
-        git push origin HEAD:${{ steps.vars.outputs.branch }} --force
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.head_ref }}
+
+      - name: Move release notes
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          version="$(bash .github/bash_scripts/extract-release-version.sh "$BRANCH" prod)"
+          if [[ ! -f "releasenotes.$version" ]]; then
+            echo "::warning::releasenotes.$version not found. RELEASENOTES.md is not changed."
+            exit 0
+          fi
+          bash .github/bash_scripts/release.sh "$version"
+          git add RELEASENOTES.md "releasenotes.$version"
+          git -c user.name="github-actions[bot]" -c user.email="github-actions[bot]@users.noreply.github.com" \
+            commit -m "Add release notes for $version"
+          git push origin "HEAD:refs/heads/$BRANCH"

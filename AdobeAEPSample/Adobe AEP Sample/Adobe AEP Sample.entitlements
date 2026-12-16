@@ -4,7 +4,7 @@
 <dict>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
-		<string>applinks:paz-aep.onelink.me</string>
+		<string>applinks:REPLACE_WITH_YOUR_ONELINK_SUBDOMAIN.onelink.me</string>
 	</array>
 </dict>
 </plist>
