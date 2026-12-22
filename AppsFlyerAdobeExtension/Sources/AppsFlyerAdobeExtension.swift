@@ -11,7 +11,7 @@ import Foundation
 /// Register it with `MobileCore.registerExtensions` before you start the AppsFlyer SDK.
 /// The extension does not configure or start the SDK. The host app does that.
 @objc(AppsFlyerAdobeExtension)
-public class AppsFlyerAdobeExtension: NSObject, Extension {
+public final class AppsFlyerAdobeExtension: NSObject, Extension {
     public let name = AppsFlyerConstants.EXTENSION_NAME
     public let friendlyName = AppsFlyerConstants.FRIENDLY_NAME
     public static let extensionVersion = AppsFlyerConstants.EXTENSION_VERSION
@@ -20,12 +20,12 @@ public class AppsFlyerAdobeExtension: NSObject, Extension {
 
     /// One bridge for the process. The SDK keeps a weak reference to its listener, and Adobe can make
     /// more than one instance of this extension, so the bridge cannot belong to an instance.
-    static var bridge = AdobeAppsFlyerBridge(appsFlyer: DefaultAppsFlyerGateway(), adobe: DefaultAdobeGateway())
+    static var sharedBridge = AdobeAppsFlyerBridge(appsFlyer: DefaultAppsFlyerGateway(), adobe: DefaultAdobeGateway())
     let bridge: AdobeAppsFlyerBridge
 
     public required init?(runtime: ExtensionRuntime) {
         self.runtime = runtime
-        bridge = Self.bridge
+        bridge = Self.sharedBridge
         super.init()
     }
 

@@ -37,13 +37,22 @@ final class LaunchConfigTests: XCTestCase {
 
     func testFlagMissingResolvesDisabled() {
         let resolved = LaunchConfig.from([AppsFlyerConstants.AF_IAE_SETTINGS: "actions"])
-        XCTAssertEqual(resolved, LaunchConfig(trackAttribution: false, eventSetting: "actions"))
+        XCTAssertEqual(resolved, LaunchConfig(trackAttribution: false, eventSetting: .actions))
     }
 
     func testMissingOrNonStringSettingBecomesNone() {
-        XCTAssertEqual(config(true, nil)?.eventSetting, "none")
-        XCTAssertEqual(config(true, 3)?.eventSetting, "none")
-        XCTAssertEqual(config(true, NSNull())?.eventSetting, "none")
-        XCTAssertEqual(config(true, "states")?.eventSetting, "states")
+        XCTAssertEqual(config(true, nil)?.eventSetting, InAppEventSetting.none)
+        XCTAssertEqual(config(true, 3)?.eventSetting, InAppEventSetting.none)
+        XCTAssertEqual(config(true, NSNull())?.eventSetting, InAppEventSetting.none)
+        XCTAssertEqual(config(true, "states")?.eventSetting, InAppEventSetting.states)
+    }
+
+    func testUnknownSettingBecomesNone() {
+        for value in ["ALL", "everything", ""] {
+            XCTAssertEqual(config(true, value)?.eventSetting, InAppEventSetting.none, value)
+        }
+        for setting in [InAppEventSetting.all, .actions, .states, InAppEventSetting.none] {
+            XCTAssertEqual(config(true, setting.rawValue)?.eventSetting, setting, setting.rawValue)
+        }
     }
 }

@@ -60,6 +60,7 @@ final class AdobeAppsFlyerBridge: NSObject, AdapterListener {
 
     func detach(_ runtime: ExtensionRuntime) {
         let detached: Bool = locked {
+            // Adobe's runtime is a class, so the identity check compares the same instance.
             guard let current = self.runtime, (current as AnyObject) === (runtime as AnyObject) else { return false }
             self.runtime = nil
             reporter = nil
@@ -74,10 +75,13 @@ final class AdobeAppsFlyerBridge: NSObject, AdapterListener {
         AppsFlyerAdobeExtensionLogger.debug("Bridge disconnected from AppsFlyer")
     }
 
+    private typealias ConfigurationSnapshot = (runtime: ExtensionRuntime, conversion: [String: Any]?,
+                                               events: [Event], reporter: AdapterReporter?)
+
     func onConfiguration(_ newConfig: LaunchConfig?) {
         retryRegistration()
         guard let newConfig = newConfig else { return }
-        let snapshot: (runtime: ExtensionRuntime, conversion: [String: Any]?, events: [Event], reporter: AdapterReporter?)? = locked {
+        let snapshot: ConfigurationSnapshot? = locked {
             guard let runtime = runtime else { return nil }
             config = newConfig
             let conversion = pendingConversion
@@ -147,10 +151,10 @@ final class AdobeAppsFlyerBridge: NSObject, AdapterListener {
 
     func onDeepLinkResolved(result: DeepLinkResult) {
         onDeepLink(status: result.status, clickEvent: result.deepLink?.clickEvent,
-                   isDeferred: result.deepLink?.isDeferred, error: result.error)
+                   error: result.error, isDeferred: result.deepLink?.isDeferred)
     }
 
-    func onDeepLink(status: DeepLinkResultStatus, clickEvent: [String: Any]?, isDeferred: Bool? = nil, error: Error?) {
+    func onDeepLink(status: DeepLinkResultStatus, clickEvent: [String: Any]?, error: Error?, isDeferred: Bool? = nil) {
         guard locked({ runtime != nil }) else { return }
         var payload = status == .found ? clickEvent : nil
         // The SDK keeps the deferred flag out of the click event. Adobe gets it as af_engagement_is_deferred.
@@ -165,7 +169,7 @@ final class AdobeAppsFlyerBridge: NSObject, AdapterListener {
                 AppsFlyerAdobeExtensionLogger.debug(message)
             }
         }
-        sendToAdobe(AppsFlyerConstants.APPSFLYER_ENGAGEMENT_DATA, contextData: MapHandlers.prefixedAsEngagement(payload))
+        sendToAdobe(AppsFlyerConstants.APPSFLYER_ENGAGEMENT_DATA, contextData: PayloadMapping.prefixedAsEngagement(payload))
     }
 
     private static func name(of status: DeepLinkResultStatus) -> String {
@@ -278,7 +282,7 @@ final class AdobeAppsFlyerBridge: NSObject, AdapterListener {
         var context = data
         if !appsFlyerID.isEmpty { context[AppsFlyerConstants.APPSFLYER_ID] = appsFlyerID }
         if let ecid = ecid { context[AppsFlyerConstants.ECID] = ecid }
-        sendToAdobe(AppsFlyerConstants.APPSFLYER_ATTRIBUTION_DATA, contextData: MapHandlers.prefixedWithAppsflyerDot(context))
+        sendToAdobe(AppsFlyerConstants.APPSFLYER_ATTRIBUTION_DATA, contextData: PayloadMapping.prefixedWithAppsflyerDot(context))
     }
 
     private func sendToAdobe(_ action: String, contextData: [String: String]) {
@@ -330,14 +334,16 @@ final class AdobeAppsFlyerBridge: NSObject, AdapterListener {
         if !hasReporter { register(isRetry: true) }
     }
 
+    /// Call only inside `locked { }`: this method reads `runtime` without the lock.
     private func isAttached(_ runtime: ExtensionRuntime) -> Bool {
         guard let current = self.runtime else { return false }
+        // Adobe's runtime is a class, so the identity check compares the same instance.
         return (current as AnyObject) === (runtime as AnyObject)
     }
 
     // MARK: - Adobe events to AppsFlyer
 
-    private func reportToAppsFlyer(_ event: Event, setting: String, reporter: AdapterReporter?) {
+    private func reportToAppsFlyer(_ event: Event, setting: InAppEventSetting, reporter: AdapterReporter?) {
         guard let inAppEvent = Self.inAppEvent(from: event, setting: setting) else { return }
         guard let reporter = reporter else {
             AppsFlyerAdobeExtensionLogger.debug("Not connected to AppsFlyer. Event dropped: \(inAppEvent.name)")
@@ -346,7 +352,7 @@ final class AdobeAppsFlyerBridge: NSObject, AdapterListener {
         reporter.reportEvent(name: inAppEvent.name, values: inAppEvent.values)
     }
 
-    static func inAppEvent(from event: Event, setting: String) -> (name: String, values: [String: Any])? {
+    static func inAppEvent(from event: Event, setting: InAppEventSetting) -> (name: String, values: [String: Any])? {
         let mapped: (name: String?, values: [String: Any])?
         switch (event.type, event.source) {
         case (EventType.genericTrack, EventSource.requestContent):
@@ -363,24 +369,24 @@ final class AdobeAppsFlyerBridge: NSObject, AdapterListener {
     private static let ownActions: Set<String> = [AppsFlyerConstants.APPSFLYER_ATTRIBUTION_DATA,
                                                   AppsFlyerConstants.APPSFLYER_ENGAGEMENT_DATA]
 
-    private static func analyticsEvent(_ data: [String: Any], setting: String) -> (name: String?, values: [String: Any])? {
+    private static func analyticsEvent(_ data: [String: Any], setting: InAppEventSetting) -> (name: String?, values: [String: Any])? {
         let action = (data[AdobeEventKeys.action] as? String).flatMap { $0.isEmpty ? nil : $0 }
         // The bridge sends its own Analytics actions. Do not report them back to AppsFlyer.
         if let action = action, ownActions.contains(action) { return nil }
         let state = (data[AdobeEventKeys.state] as? String).flatMap { $0.isEmpty ? nil : $0 }
         let name: String?
         switch setting {
-        case "all": name = action ?? state
-        case "actions": name = action
-        case "states": name = state
-        default: return nil
+        case .all: name = action ?? state
+        case .actions: name = action
+        case .states: name = state
+        case .none: return nil
         }
         let contextData = data[AdobeEventKeys.contextData] as? [String: Any] ?? [:]
-        return (name, MapHandlers.withAfRevenueAndCurrency(contextData, keepOriginals: true))
+        return (name, PayloadMapping.withAfRevenueAndCurrency(contextData, keepOriginals: true))
     }
 
-    private static func edgeEvent(_ event: Event, setting: String) -> (name: String?, values: [String: Any])? {
-        guard ["all", "actions", "states"].contains(setting) else { return nil }
+    private static func edgeEvent(_ event: Event, setting: InAppEventSetting) -> (name: String?, values: [String: Any])? {
+        guard setting != InAppEventSetting.none else { return nil }
         let eventData = event.data ?? [:]
         var xdm = eventData[AdobeEventKeys.xdm] as? [String: Any] ?? [:]
         let data = eventData[AdobeEventKeys.data] as? [String: Any] ?? [:]
@@ -392,6 +398,6 @@ final class AdobeAppsFlyerBridge: NSObject, AdapterListener {
         let name = xdm[AdobeEventKeys.eventName] as? String ?? event.name
         xdm[AdobeEventKeys.eventName] = nil
         let values = xdm.merging(data) { _, fromData in fromData }
-        return (name, MapHandlers.withAfRevenueAndCurrency(values, keepOriginals: false))
+        return (name, PayloadMapping.withAfRevenueAndCurrency(values, keepOriginals: false))
     }
 }

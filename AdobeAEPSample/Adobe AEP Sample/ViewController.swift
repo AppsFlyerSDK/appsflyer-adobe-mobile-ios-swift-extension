@@ -75,9 +75,15 @@ class ViewController: UIViewController {
             button("Track custom state") { MobileCore.track(state: self.text(self.customName), data: self.customContextData()) },
             button("Send custom Edge event") { self.sendCustomEdgeEvent() },
             button("Track \(burstSize) actions") { self.trackBurst() },
-            button("Stop AppsFlyer SDK") { AppsFlyerLib.shared().isStopped = true },
+            // The empty configuration update tells the extension about the stop and the start.
+            // See "Known limitations" in the README.
+            button("Stop AppsFlyer SDK") {
+                AppsFlyerLib.shared().isStopped = true
+                MobileCore.updateConfigurationWith(configDict: [:])
+            },
             button("Start AppsFlyer SDK") {
                 AppsFlyerLib.shared().isStopped = false
+                MobileCore.updateConfigurationWith(configDict: [:])
                 AppsFlyerLib.shared().start()
             },
             button("Edge consent: collect = yes") { self.updateCollectConsent("y") },

@@ -68,6 +68,7 @@ The extension is a bridge between Adobe and AppsFlyer. Your app owns all AppsFly
 | `AppsFlyerAdobeExtension` as `AppsFlyerLibDelegate` and `DeepLinkDelegate` | None. Your app implements the delegates. |
 | `Notification.Name.appsflyerBridge`, `Notification.Name.appsflyerDeepLinkDelegateSetter` | None. |
 | `URL.queryParameters` | None. |
+| Subclasses of `AppsFlyerAdobeExtension` | None. The class is `final`. |
 
 ### SDK API changes
 
@@ -107,7 +108,7 @@ For the attribution setting, see [Track data with Adobe](/Docs/AdobeDataTracking
 
 ### The extension does not connect again after the SDK starts
 
-When your app stops the AppsFlyer SDK (`isStopped = true`), the SDK disconnects the extension. When your app starts the SDK again, the SDK does not connect the extension again. The extension connects again only when it gets an Adobe event or a Launch configuration update.
+When your app stops the AppsFlyer SDK (`isStopped = true`), the SDK disconnects the extension. When your app starts the SDK again, the SDK does not connect the extension again. The extension finds the stop only when it gets an Adobe event or a Launch configuration update while the SDK is stopped. Then it connects again on the first event or update after the start. If the extension does not find the stop, it stays disconnected until the next app launch.
 
 This applies when:
 
@@ -133,5 +134,3 @@ AppsFlyerLib.shared().start()
 ```
 
 An empty dictionary does not change the configuration. Adobe logs a warning that the overridden configuration is empty. You can ignore this warning.
-
-A future version of the AppsFlyer SDK will connect the extension again after `start()`. Then this workaround is not necessary.

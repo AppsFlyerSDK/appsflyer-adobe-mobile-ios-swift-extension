@@ -194,6 +194,7 @@ enum PendingLinks {
     private static var actions: [() -> Void] = []
 
     static func run(_ action: @escaping () -> Void) {
+        dispatchPrecondition(condition: .onQueue(.main))
         if isReady {
             action()
         } else {
@@ -202,6 +203,7 @@ enum PendingLinks {
     }
 
     static func release() {
+        dispatchPrecondition(condition: .onQueue(.main))
         isReady = true
         actions.forEach { $0() }
         actions.removeAll()

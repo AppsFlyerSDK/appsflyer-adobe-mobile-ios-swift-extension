@@ -486,7 +486,7 @@ final class AdobeAppsFlyerBridgeTests: XCTestCase {
 
     func testLatestConfigValueWins() {
         attach()
-        bridge.onConfiguration(TestConfig.resolved(trackAttribution: false, setting: "none"))
+        bridge.onConfiguration(TestConfig.resolved(trackAttribution: false, setting: InAppEventSetting.none))
 
         bridge.onConversionDataReady(data: conversion())
         bridge.onAdobeEvent(TestEvents.analytics(action: "purchase"))
@@ -657,7 +657,7 @@ final class AdobeAppsFlyerBridgeTests: XCTestCase {
     // MARK: - Deep link
 
     func testDeepLinkFoundAlwaysForwarded() {
-        attach(config: TestConfig.resolved(trackAttribution: false, setting: "none"))
+        attach(config: TestConfig.resolved(trackAttribution: false, setting: InAppEventSetting.none))
 
         bridge.onDeepLink(status: .found, clickEvent: ["deep_link_value": "shoes", "campaign": "c1"], error: nil)
 
@@ -701,8 +701,8 @@ final class AdobeAppsFlyerBridgeTests: XCTestCase {
     func testDeepLinkDeferredFlagAddedToEngagement() {
         attach()
 
-        bridge.onDeepLink(status: .found, clickEvent: ["deep_link_value": "shoes"], isDeferred: true, error: nil)
-        bridge.onDeepLink(status: .found, clickEvent: ["deep_link_value": "shoes"], isDeferred: false, error: nil)
+        bridge.onDeepLink(status: .found, clickEvent: ["deep_link_value": "shoes"], error: nil, isDeferred: true)
+        bridge.onDeepLink(status: .found, clickEvent: ["deep_link_value": "shoes"], error: nil, isDeferred: false)
 
         XCTAssertEqual(adobe.actions.map { $0.contextData["appsflyer.af_engagement_is_deferred"] }, ["1", "0"])
         XCTAssertEqual(adobe.edgeEvents.map { ($0.xdm as? [String: String])?["appsflyer.af_engagement_is_deferred"] }, ["1", "0"])
@@ -711,7 +711,7 @@ final class AdobeAppsFlyerBridgeTests: XCTestCase {
     func testDeepLinkDeferredFlagInClickEventKept() {
         attach()
 
-        bridge.onDeepLink(status: .found, clickEvent: ["is_deferred": "true"], isDeferred: false, error: nil)
+        bridge.onDeepLink(status: .found, clickEvent: ["is_deferred": "true"], error: nil, isDeferred: false)
 
         XCTAssertEqual(adobe.actions.first?.contextData, ["appsflyer.af_engagement_is_deferred": "true"])
     }
@@ -719,8 +719,8 @@ final class AdobeAppsFlyerBridgeTests: XCTestCase {
     func testDeepLinkDeferredFlagNotAddedWithoutResult() {
         attach()
 
-        bridge.onDeepLink(status: .notFound, clickEvent: nil, isDeferred: true, error: nil)
-        bridge.onDeepLink(status: .found, clickEvent: nil, isDeferred: true, error: nil)
+        bridge.onDeepLink(status: .notFound, clickEvent: nil, error: nil, isDeferred: true)
+        bridge.onDeepLink(status: .found, clickEvent: nil, error: nil, isDeferred: true)
 
         XCTAssertEqual(adobe.actions.map(\.contextData), [[:], [:]])
     }
@@ -728,7 +728,7 @@ final class AdobeAppsFlyerBridgeTests: XCTestCase {
     // MARK: - Adobe events
 
     func testAnalyticsActionForwarded() {
-        attach(config: TestConfig.resolved(setting: "actions"))
+        attach(config: TestConfig.resolved(setting: InAppEventSetting.actions))
 
         bridge.onAdobeEvent(TestEvents.analytics(action: "purchase", contextData: ["sku": "a1", "revenue": "9.99", "currency": "EUR"]))
         bridge.onAdobeEvent(TestEvents.analytics(state: "home"))
@@ -741,7 +741,7 @@ final class AdobeAppsFlyerBridgeTests: XCTestCase {
     }
 
     func testAnalyticsStateForwarded() {
-        attach(config: TestConfig.resolved(setting: "states"))
+        attach(config: TestConfig.resolved(setting: InAppEventSetting.states))
 
         bridge.onAdobeEvent(TestEvents.analytics(state: "home", contextData: ["section": "top"]))
         bridge.onAdobeEvent(TestEvents.analytics(action: "purchase"))
@@ -751,7 +751,7 @@ final class AdobeAppsFlyerBridgeTests: XCTestCase {
     }
 
     func testAnalyticsActionWinsOverStateWithAll() {
-        attach(config: TestConfig.resolved(setting: "all"))
+        attach(config: TestConfig.resolved(setting: InAppEventSetting.all))
 
         bridge.onAdobeEvent(TestEvents.analytics(action: "purchase", state: "checkout"))
 
@@ -759,7 +759,7 @@ final class AdobeAppsFlyerBridgeTests: XCTestCase {
     }
 
     func testSettingNoneBlocksAllEvents() {
-        attach(config: TestConfig.resolved(setting: "none"))
+        attach(config: TestConfig.resolved(setting: InAppEventSetting.none))
 
         bridge.onAdobeEvent(TestEvents.analytics(action: "purchase"))
         bridge.onAdobeEvent(TestEvents.analytics(state: "home"))
@@ -780,11 +780,11 @@ final class AdobeAppsFlyerBridgeTests: XCTestCase {
     }
 
     func testEdgeEventsPassForEverySettingExceptNone() {
-        for setting in ["all", "actions", "states", "none"] {
+        for setting in [InAppEventSetting.all, .actions, .states, InAppEventSetting.none] {
             setUp()
             attach(config: TestConfig.resolved(setting: setting))
             bridge.onAdobeEvent(TestEvents.edge(name: "edge"))
-            XCTAssertEqual(reporter.eventNames, setting == "none" ? [] : ["edge"], setting)
+            XCTAssertEqual(reporter.eventNames, setting == InAppEventSetting.none ? [] : ["edge"], setting.rawValue)
         }
     }
 
@@ -829,7 +829,7 @@ final class AdobeAppsFlyerBridgeTests: XCTestCase {
     }
 
     func testOwnActionWithStateNotLoopedBack() {
-        attach(config: TestConfig.resolved(setting: "states"))
+        attach(config: TestConfig.resolved(setting: InAppEventSetting.states))
 
         bridge.onAdobeEvent(TestEvents.analytics(action: attribution, state: "home"))
 
@@ -847,7 +847,7 @@ final class AdobeAppsFlyerBridgeTests: XCTestCase {
     }
 
     func testEdgeBridgeCopiesNotForwardedForStatesSetting() {
-        attach(config: TestConfig.resolved(setting: "states"))
+        attach(config: TestConfig.resolved(setting: InAppEventSetting.states))
 
         bridge.onAdobeEvent(TestEvents.analytics(state: "home"))
         bridge.onAdobeEvent(TestEvents.edge(name: "Analytics track", data: ["__adobe": ["analytics": ["pageName": "home"]]]))
@@ -919,16 +919,16 @@ final class AdobeAppsFlyerBridgeTests: XCTestCase {
     func testKeptEventsDroppedWhenSettingNone() {
         attach(config: nil)
         bridge.onAdobeEvent(TestEvents.analytics(action: "purchase"))
-        bridge.onConfiguration(TestConfig.resolved(setting: "none"))
-        bridge.onConfiguration(TestConfig.resolved(setting: "all"))
+        bridge.onConfiguration(TestConfig.resolved(setting: InAppEventSetting.none))
+        bridge.onConfiguration(TestConfig.resolved(setting: InAppEventSetting.all))
 
         XCTAssertTrue(reporter.events.isEmpty)
     }
 
     func testMissingOrUnknownSettingActsAsNone() {
         for config in [LaunchConfig.from([AppsFlyerConstants.AF_TRACK_ATTR_KEY: true]),
-                       TestConfig.resolved(setting: "ALL"),
-                       TestConfig.resolved(setting: "everything")] {
+                       LaunchConfig.from(TestConfig.launch(setting: "ALL")),
+                       LaunchConfig.from(TestConfig.launch(setting: "everything"))] {
             setUp()
             attach(config: config)
             bridge.onAdobeEvent(TestEvents.analytics(action: "purchase"))

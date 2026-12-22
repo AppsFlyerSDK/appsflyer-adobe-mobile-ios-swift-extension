@@ -4,6 +4,7 @@
 //
 
 import UIKit
+import AEPCore
 import AppsFlyerLib
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
@@ -17,6 +18,16 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         } else {
             self.scene(scene, openURLContexts: connectionOptions.urlContexts)
         }
+    }
+
+    // In an app with scenes, the app delegate launches in the background, so Adobe Lifecycle
+    // starts and pauses here.
+    func sceneWillEnterForeground(_ scene: UIScene) {
+        MobileCore.lifecycleStart(additionalContextData: nil)
+    }
+
+    func sceneDidEnterBackground(_ scene: UIScene) {
+        MobileCore.lifecyclePause()
     }
 
     // Pass links to the AppsFlyer SDK directly. The extension does not handle links.

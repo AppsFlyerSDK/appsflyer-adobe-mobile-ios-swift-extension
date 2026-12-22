@@ -34,7 +34,7 @@ enum TestConfig {
         return config
     }
 
-    static func resolved(trackAttribution: Bool = true, setting: String = "all") -> LaunchConfig {
+    static func resolved(trackAttribution: Bool = true, setting: InAppEventSetting = .all) -> LaunchConfig {
         LaunchConfig(trackAttribution: trackAttribution, eventSetting: setting)
     }
 

@@ -69,6 +69,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 ```
 
 - The SDK calls the session ready block once in each foreground cycle. You can call `start()` each time.
+- Adobe Lifecycle: the example starts it at launch in an app without scenes. In such an app, also call `MobileCore.lifecycleStart(additionalContextData: nil)` in `applicationWillEnterForeground(_:)` and `MobileCore.lifecyclePause()` in `applicationDidEnterBackground(_:)`. An app with scenes launches in the background, so the `lifecycleStart` call in the example does not run. In that app, call `lifecycleStart` in `sceneWillEnterForeground(_:)` and `lifecyclePause` in `sceneDidEnterBackground(_:)`.
 - `ATTrackingManager` is available on iOS 14 and later. On earlier versions, the example calls `start()` directly.
 - `ConversionListener` implements `AppsFlyerLibDelegate`. `DeepLinkListener` implements `AppsFlyerDeepLinkDelegate`. See [Deep linking](/Docs/DeepLink.md).
 - To pass links to the SDK, see [Deep linking](/Docs/DeepLink.md#code-setup).
@@ -91,6 +92,8 @@ AppsFlyerLib.shared().registerSessionReadyListener {
     }
 }
 ```
+
+If Adobe does not return an ECID, the example starts the SDK without the customer user ID. The install event then has no customer user ID.
 
 The SDK does not keep the customer user ID between app launches. Set it on each app launch.
 

@@ -48,7 +48,7 @@ func application(_ application: UIApplication,
 }
 ```
 
-`yourCmp.collectConsentIfNecessary` is an example. Use the API of your CMP.
+`yourCmp.collectConsentIfNecessary` is an example. Use the API of your CMP. For Adobe Lifecycle in an app with scenes, see [Set up the SDK and the extension](/Docs/BasicIntegration.md).
 
 ### Collect consent data manually
 

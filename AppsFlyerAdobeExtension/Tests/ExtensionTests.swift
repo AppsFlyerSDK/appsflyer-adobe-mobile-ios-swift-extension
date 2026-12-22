@@ -21,12 +21,12 @@ final class ExtensionTests: XCTestCase {
         adobe = FakeAdobeGateway()
         runtime = TestableExtensionRuntime()
         runtime.setIdentityRegistered(false)
-        savedBridge = AppsFlyerAdobeExtension.bridge
-        AppsFlyerAdobeExtension.bridge = AdobeAppsFlyerBridge(appsFlyer: appsFlyer, adobe: adobe)
+        savedBridge = AppsFlyerAdobeExtension.sharedBridge
+        AppsFlyerAdobeExtension.sharedBridge = AdobeAppsFlyerBridge(appsFlyer: appsFlyer, adobe: adobe)
     }
 
     override func tearDown() {
-        AppsFlyerAdobeExtension.bridge = savedBridge
+        AppsFlyerAdobeExtension.sharedBridge = savedBridge
         extensions = []
         super.tearDown()
     }
@@ -72,7 +72,7 @@ final class ExtensionTests: XCTestCase {
         runtime.setIdentityRegistered(true)
         runtime.setConfiguration(TestConfig.launch())
         _ = registeredExtension()
-        AppsFlyerAdobeExtension.bridge.onConversionDataReady(data: TestConfig.firstLaunchConversion)
+        AppsFlyerAdobeExtension.sharedBridge.onConversionDataReady(data: TestConfig.firstLaunchConversion)
         XCTAssertTrue(adobe.actions.isEmpty)
 
         runtime.setIdentity(ecid: "ecid-1")
@@ -106,7 +106,7 @@ final class ExtensionTests: XCTestCase {
         let second = registeredExtension(TestableExtensionRuntime())
 
         XCTAssertTrue(first.bridge === second.bridge)
-        XCTAssertTrue(first.bridge === AppsFlyerAdobeExtension.bridge)
+        XCTAssertTrue(first.bridge === AppsFlyerAdobeExtension.sharedBridge)
         XCTAssertEqual(appsFlyer.registerCount, 1)
     }
 

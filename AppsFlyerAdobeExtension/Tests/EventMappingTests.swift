@@ -8,7 +8,7 @@ import XCTest
 
 final class EventMappingTests: XCTestCase {
     private func afRevenue(_ revenue: Any) -> Any? {
-        MapHandlers.withAfRevenueAndCurrency(["revenue": revenue], keepOriginals: true)["af_revenue"]
+        PayloadMapping.withAfRevenueAndCurrency(["revenue": revenue], keepOriginals: true)["af_revenue"]
     }
 
     func testNumericRevenueBecomesDecimalString() {
@@ -35,29 +35,29 @@ final class EventMappingTests: XCTestCase {
 
     func testUnsupportedRevenueLeftUnchanged() {
         for revenue: Any in [true, ["amount": 1], Double.nan, Double.infinity] {
-            let mapped = MapHandlers.withAfRevenueAndCurrency(["revenue": revenue], keepOriginals: false)
+            let mapped = PayloadMapping.withAfRevenueAndCurrency(["revenue": revenue], keepOriginals: false)
             XCTAssertNil(mapped["af_revenue"], "\(revenue)")
             XCTAssertNotNil(mapped["revenue"], "\(revenue)")
         }
     }
 
     func testNonStringCurrencyStringified() {
-        let mapped = MapHandlers.withAfRevenueAndCurrency(["currency": 978], keepOriginals: false)
+        let mapped = PayloadMapping.withAfRevenueAndCurrency(["currency": 978], keepOriginals: false)
         XCTAssertEqual(mapped["af_currency"] as? String, "978")
         XCTAssertNil(mapped["currency"])
     }
 
     func testStringRevenueAndCurrencyPassAsIs() {
-        let kept = MapHandlers.withAfRevenueAndCurrency(["revenue": "1,5", "currency": "EUR", "sku": "a"], keepOriginals: true)
+        let kept = PayloadMapping.withAfRevenueAndCurrency(["revenue": "1,5", "currency": "EUR", "sku": "a"], keepOriginals: true)
         XCTAssertEqual(kept["af_revenue"] as? String, "1,5")
         XCTAssertEqual(kept["af_currency"] as? String, "EUR")
         XCTAssertEqual(kept["revenue"] as? String, "1,5")
         XCTAssertEqual(kept["currency"] as? String, "EUR")
         XCTAssertEqual(kept["sku"] as? String, "a")
 
-        let replaced = MapHandlers.withAfRevenueAndCurrency(["revenue": "5", "currency": "EUR"], keepOriginals: false)
+        let replaced = PayloadMapping.withAfRevenueAndCurrency(["revenue": "5", "currency": "EUR"], keepOriginals: false)
         XCTAssertEqual(Set(replaced.keys), ["af_revenue", "af_currency"])
         // No default currency is added.
-        XCTAssertNil(MapHandlers.withAfRevenueAndCurrency(["revenue": "5"], keepOriginals: true)["af_currency"])
+        XCTAssertNil(PayloadMapping.withAfRevenueAndCurrency(["revenue": "5"], keepOriginals: true)["af_currency"])
     }
 }

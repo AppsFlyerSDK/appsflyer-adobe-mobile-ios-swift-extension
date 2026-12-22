@@ -5,12 +5,15 @@
 
 import Foundation
 
+/// The Launch value that selects which Adobe events go to AppsFlyer as in-app events.
+enum InAppEventSetting: String {
+    case all, actions, states, none
+}
+
 /// The two AppsFlyer settings that the bridge reads from the Adobe Launch configuration.
 struct LaunchConfig: Equatable {
-    static let noEvents = "none"
-
     let trackAttribution: Bool
-    let eventSetting: String
+    let eventSetting: InAppEventSetting
 
     static func from(_ sharedState: [String: Any]?) -> LaunchConfig? {
         // A configuration without AppsFlyer keys (for example a privacy update) must not drop cached data.
@@ -19,7 +22,8 @@ struct LaunchConfig: Equatable {
         else { return nil }
         return LaunchConfig(
             trackAttribution: isEnabled(sharedState[AppsFlyerConstants.AF_TRACK_ATTR_KEY]),
-            eventSetting: sharedState[AppsFlyerConstants.AF_IAE_SETTINGS] as? String ?? noEvents
+            // A missing or unknown value sends no events.
+            eventSetting: (sharedState[AppsFlyerConstants.AF_IAE_SETTINGS] as? String).flatMap(InAppEventSetting.init(rawValue:)) ?? .none
         )
     }
 

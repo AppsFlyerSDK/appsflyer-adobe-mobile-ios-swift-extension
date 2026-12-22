@@ -1,11 +1,12 @@
 //
-//  MapHandlers.swift
+//  PayloadMapping.swift
 //  AppsFlyerAdobeExtension
 //
 
 import Foundation
 
-enum MapHandlers {
+/// Maps payloads between AppsFlyer and Adobe: prefixed context data for Adobe, and revenue values for AppsFlyer in-app events.
+enum PayloadMapping {
     private static let revenueKey = "revenue"
     private static let currencyKey = "currency"
     static let afRevenue = "af_revenue"

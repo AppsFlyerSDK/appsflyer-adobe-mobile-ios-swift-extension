@@ -39,6 +39,7 @@ enum PendingLinks {
     private static var actions: [() -> Void] = []
 
     static func run(_ action: @escaping () -> Void) {
+        dispatchPrecondition(condition: .onQueue(.main))
         if isReady {
             action()
         } else {
@@ -47,6 +48,7 @@ enum PendingLinks {
     }
 
     static func release() {
+        dispatchPrecondition(condition: .onQueue(.main))
         isReady = true
         actions.forEach { $0() }
         actions.removeAll()
@@ -82,10 +84,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                 self.startAppsFlyerWhenReady()
             }
         }
-
-        if application.applicationState != .background {
-            MobileCore.lifecycleStart(additionalContextData: nil)
-        }
         return true
     }
 
@@ -97,10 +95,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         AppsFlyerLib.shared().deepLinkDelegate = deepLinkListener
         AppsFlyerLib.shared().initialize(devKey: appsFlyerDevKey, appId: appleAppId)
         AppsFlyerLib.shared().handleLaunchOptions(launchOptions)
+        // With scenes, launchOptions has no link: SceneDelegate passes it through PendingLinks,
+        // and release() gives it to the SDK before the session ready listener is registered.
         PendingLinks.release()
     }
 
     private func startAppsFlyerWhenReady() {
+        // The SDK requires devKey and appleAppID before this call, so call it after initialize(devKey:appId:).
         // The SDK calls this block once in each foreground cycle.
         AppsFlyerLib.shared().registerSessionReadyListener { [weak self] in
             self?.requestTrackingAuthorization {
@@ -138,22 +139,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession,
                      options: UIScene.ConnectionOptions) -> UISceneConfiguration {
         UISceneConfiguration(name: "Default Configuration", sessionRole: connectingSceneSession.role)
-    }
-
-    // Links for apps without scenes. This sample uses scenes, see SceneDelegate.
-    func application(_ application: UIApplication, continue userActivity: NSUserActivity,
-                     restorationHandler: @escaping ([UIUserActivityRestoring]?) -> Void) -> Bool {
-        PendingLinks.run {
-            AppsFlyerLib.shared().continue(userActivity, restorationHandler: nil)
-        }
-        return true
-    }
-
-    func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
-        PendingLinks.run {
-            AppsFlyerLib.shared().handleOpen(url, options: options)
-        }
-        return true
     }
 }
 
