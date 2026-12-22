@@ -32,6 +32,8 @@ If your app stops the AppsFlyer SDK, the extension drops the events. The SDK dis
 - If the extension gets no Adobe event and no configuration update while the SDK is stopped, it stays disconnected until the next app launch.
 - Conversion data and deep links that the SDK reports before the extension connects again do not go to Adobe.
 
+To make the extension connect again at once, update the Launch configuration after each change of `isStopped`. See [Known limitations](/README.md#known-limitations).
+
 To send in-app events to AppsFlyer directly, use the AppsFlyer SDK. See [Log in-app events](https://dev.appsflyer.com/hc/docs/in-app-events-ios#the-logevent-method).
 
 ## <a id="analytics"> Adobe Analytics events

@@ -99,6 +99,39 @@ The extension is a bridge between Adobe and AppsFlyer. Your app owns all AppsFly
 | Numeric `revenue` | No `af_revenue`. | `af_revenue` is a plain decimal string. The device locale does not change it. |
 | `af_currency` | Set only with `revenue`. The default was `USD`. | Set when the event has `currency`. There is no default. |
 | Events before the Launch configuration | Adobe kept them. | The extension keeps up to 100 events and sends them when the configuration arrives. |
-| Stopped SDK | Not handled. | The extension drops events while the SDK is stopped. It connects again on the first Adobe event or Launch configuration update after `start()`, only if it got one while the SDK was stopped. See [In-app events](/Docs/InAppEvents.md). |
+| Stopped SDK | Not handled. | The extension drops events while the SDK is stopped. Your app must tell the extension about each stop and start. See [Known limitations](#known-limitations). |
 
 For the attribution setting, see [Track data with Adobe](/Docs/AdobeDataTracking.md).
+
+## <a id="known-limitations"> Known limitations
+
+### The extension does not connect again after the SDK starts
+
+When your app stops the AppsFlyer SDK (`isStopped = true`), the SDK disconnects the extension. When your app starts the SDK again, the SDK does not connect the extension again. The extension connects again only when it gets an Adobe event or a Launch configuration update.
+
+This applies when:
+
+- Your app stops the SDK before the first `start()`, for example until the user gives consent.
+- Your app stops the SDK and starts it again while the app runs.
+
+Until the extension connects again:
+
+- Adobe does not get the conversion data and the deep link results. On the first launch, Adobe does not get `AppsFlyer Attribution Data`.
+- Adobe events do not go to AppsFlyer as in-app events.
+
+**Workaround:** After each change of `isStopped`, update the Launch configuration with an empty dictionary. The update tells the extension about the change, and the extension connects again before the SDK reports results.
+
+```swift
+// Stop the SDK.
+AppsFlyerLib.shared().isStopped = true
+MobileCore.updateConfigurationWith(configDict: [:])
+
+// Start the SDK again.
+AppsFlyerLib.shared().isStopped = false
+MobileCore.updateConfigurationWith(configDict: [:])
+AppsFlyerLib.shared().start()
+```
+
+An empty dictionary does not change the configuration. Adobe logs a warning that the overridden configuration is empty. You can ignore this warning.
+
+A future version of the AppsFlyer SDK will connect the extension again after `start()`. Then this workaround is not necessary.
