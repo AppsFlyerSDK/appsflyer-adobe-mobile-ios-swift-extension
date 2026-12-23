@@ -1,257 +1,222 @@
 # Deep linking
 
+A deep link is a URL that opens a specific location in an app. If the app is installed, the deep link opens that location. If the app is not installed, the link opens the store. After the user installs and opens the app, deferred deep linking opens that location.
 
-Deep Linking vs Deferred Deep Linking:
-
-A deep link is a special URL that routes to a specific spot, whether that’s on a website or in an app. A “mobile deep link” then, is a link that contains all the information needed to take a user directly into an app or a particular location within an app instead of just launching the app’s home page.
-
-If the app is installed on the user's device - the deep link routes them to the correct location in the app. But what if the app isn't installed? This is where Deferred Deep Linking is used.When the app isn't installed, clicking on the link routes the user to the store to download the app. Deferred Deep linking defer or delay the deep linking process until after the app has been downloaded, and ensures that after they install, the user gets to the right location in the app.
-
-- [The 3 Deep Linking Types:](#Deep-Linking)
-  - [Deferred Deep Linking (Get Conversion Data) - Legacy APIs](#deferred-deep-linking)
-  - [Direct Deeplinking](#handle-deeplinking)
+- [Deep linking types](#Deep-Linking)
+  - [Deferred deep linking (conversion data)](#deferred-deep-linking)
+  - [Direct deep linking (removed in SDK 7)](#handle-deeplinking)
   - [Unified deep linking](#unified-deeplinking)
-- [<a id="setup"> Setup](#setup)
-  - [Code Setup](#code-setup)
-  - [Deeplink Setup](#deeplink-setup)
+- [Deep link data in Adobe](#adobe)
+- [Setup](#setup)
+  - [Code setup](#code-setup)
+  - [Deep link setup](#deeplink-setup)
     - [Universal Links](#universal-links)
-    - [URI Scheme](#uri-scheme) 
+    - [URI scheme](#uri-scheme)
 
-<!---
-- [Deep linking](#deep-linking)
-      - [<a id="Deep-Linking"> The 3 Deep Linking Types:](#a-iddeep-linking-the-3-deep-linking-types)
-    - [❗️Important!](#️important)
-    - [<a id="deferred-deep-linking"> 1. Deferred Deep Linking (Get Conversion Data) - Legacy APIs](#a-iddeferred-deep-linking-1-deferred-deep-linking-get-conversion-data---legacy-apis)
-    - [<a id="handle-deeplinking"> 2. Direct Deeplinking](#a-idhandle-deeplinking-2-direct-deeplinking)
-    - [<a id="unified-deeplinking"> 3. Unified deep linking](#a-idunified-deeplinking-3-unified-deep-linking)
-- [<a id="setup"> Set-up](#a-idsetup-set-up)
-    - [<a id="code-setup"> Code Setup](#a-idcode-setup-code-setup)
-    - [<a id="deeplink-setup">  Deeplink Setup](#a-iddeeplink-setup--deeplink-setup)
---->
 ![alt text](https://massets.appsflyer.com/wp-content/uploads/2018/03/21101417/app-installed-Recovered.png "")
 
-#### <a id="Deep-Linking"> The 3 Deep Linking Types:
-Since users may or may not have the mobile app installed, there are 2 types of deep linking:
+#### <a id="Deep-Linking"> Deep linking types
 
-1. Deferred Deep Linking (**Legacy APIs**) - Serving personalized content to new or former users, directly after the installation.  -
-2. Direct Deep Linking (**Legacy APIs**)  - Directly serving personalized content to existing users, which already have the mobile app installed.  
-3. Unified deep linking - Unified deep linking sends new and existing users to a specific in-app activity as soon as the app is opened.<br>
+1. Deferred deep linking (conversion data): Show personalized content to new users after they install the app.
+2. Unified deep linking: Send new users and existing users to a specific location in the app when they open it.
 
-For more info about <ins>Deferred Deep Linking</ins> please check out the [OneLink™ Deferred deep linking Guide](https://dev.appsflyer.com/hc/docs/android-legacy-apis#deferred-deep-linking). <br>
-For more info about <ins>Direct Deep linking</ins> please check out the [OneLink™ Direct Deep Linking Guide](https://dev.appsflyer.com/hc/docs/android-legacy-apis#deep-linking). <br>
-For more info about <ins>Unified Deep Linking</ins> please check out the [OneLink™ Direct Deep Linking Guide](https://dev.appsflyer.com/hc/docs/unified-deep-linking-udl). <br>
+For more information, see the [Unified deep linking guide](https://dev.appsflyer.com/hc/docs/unified-deep-linking-udl).
 
-###  <a id="deferred-deep-linking"> 1. Deferred Deep Linking (Get Conversion Data) - Legacy APIs
+###  <a id="deferred-deep-linking"> 1. Deferred deep linking (conversion data)
 
-Check out the deferred deeplinkg guide from the AppFlyer knowledge base [here](https://support.appsflyer.com/hc/en-us/articles/207032096-Accessing-AppsFlyer-Attribution-Conversion-Data-from-the-SDK-Deferred-Deeplinking-#Introduction).
+1. Make a delegate that implements `AppsFlyerLibDelegate`, and set it on `AppsFlyerLib.shared().delegate`. See [Code setup](#code-setup).
+2. Implement `onConversionDataSuccess` and `onConversionDataFail`.
 
-1. Create and register a delegate to receive the callbacks. Setup guide [here](#code-setup)
-2. Implement `onConversionDataSuccess` and `onConversionDataFail` methods from `AppsFlyerLibDelegate` protocol
-
-Code Sample to handle the conversion data:
 ```swift
-// Handle Organic/Non-organic installation
 func onConversionDataSuccess(_ data: [AnyHashable: Any]) {
-
-    print("onConversionDataSuccess data:")
-    for (key, value) in data {
-        print(key, ":", value)
+    guard let status = data["af_status"] as? String else { return }
+    if status == "Non-organic" {
+        print("Non-organic install. Media source: \(data["media_source"] ?? ""), campaign: \(data["campaign"] ?? "")")
+    } else {
+        print("Organic install")
     }
-
-    if let status = data["af_status"] as? String {
-        if (status == "Non-organic") {
-            if let sourceID = data["media_source"],
-                let campaign = data["campaign"] {
-                print("This is a Non-Organic install. Media source: \(sourceID)  Campaign: \(campaign)")
-            }
-        } else {
-            print("This is an organic install.")
-        }
-        if let is_first_launch = data["is_first_launch"] as? Bool,
-            is_first_launch {
-            print("First Launch")
-            if let fruit_name = data["deep_link_value"]
-            {
-                // The key 'deep_link_value' exists only in OneLink originated installs
-                print("deferred deep-linking to \(fruit_name)")
-                walkToSceneWithParams(params: data)
-            }
-            else {
-                print("Install from a non-owned media")
-            }
-        } else {
-            print("Not First Launch")
-        }
+    if let isFirstLaunch = data["is_first_launch"] as? Bool, isFirstLaunch,
+       let deepLinkValue = data["deep_link_value"] {
+        // Only OneLink installs have 'deep_link_value'.
+        print("Deferred deep link to \(deepLinkValue)")
     }
 }
+
 func onConversionDataFail(_ error: Error) {
     print("\(error)")
 }
 ```
 
+###  <a id="handle-deeplinking"> 2. Direct deep linking (removed in SDK 7)
 
-###  <a id="handle-deeplinking"> 2. Direct Deeplinking
-    
-When a deeplink is clicked on the device the AppsFlyer SDK will return the resolved link in the [onAppOpenAttribution](https://support.appsflyer.com/hc/en-us/articles/208874366-OneLink-Deep-Linking-Guide#deep-linking-data-the-onappopenattribution-method-) method.
-
-1. Create and register a delegate to receive the callbacks. Setup guide [here](#code-setup)
-2. Implement `onAppOpenAttribution` and `onAppOpenAttributionFailure` methods from `AppsFlyerLibDelegate` protocol
-   
-Code Sample to handle OnAppOpenAttribution:
-```swift
-  //Handle Deep Link Data
-  func onAppOpenAttribution(_ attributionData: [AnyHashable : Any]) {  
-    print("onAppOpenAttribution data:")
-    for (key, value) in attributionData {
-      print(key, ":",value)
-    }
-    var deepLinkValue: String? = nil
-    if let value = attributionData["deep_link_value"] as? String {
-      deepLinkValue = value
-    } else if let linkParam = attributionData["link"] as? String {
-      guard let url = URLComponents(string: linkParam) else {
-        print("Could not extract query params from link")
-        return
-      }
-      if let value = url.queryItems?.first(where: { $0.name == "deep_link_value" })?.value {
-        deepLinkValue = value
-      }
-    }
-    print("The deep link value is: \(deepLinkValue ?? "Not Found")")
-    
-  }
-  
-  func onAppOpenAttributionFailure(_ error: Error) {
-    print("onAppOpenAttributionFailure: \(error)")
-  }
-```
+The AppsFlyer iOS SDK 7 removes `onAppOpenAttribution` and `onAppOpenAttributionFailure` from `AppsFlyerLibDelegate`. Use unified deep linking.
 
 ###  <a id="unified-deeplinking"> 3. Unified deep linking
 
-The flow works as follows:
+The flow:
 
-1. User clicks the OneLink short URL.
-2. The iOS Universal Links or the deferred deep link, trigger the SDK.
-3. The SDK triggers the didResolveDeepLink method, and passes the deep link result object to the user.
-4. The `didResolveDeepLink` method uses the deep link result object that includes the `deep_link_value` and other parameters to create the personalized experience for the users, which is the main goal of OneLink.
+1. The user clicks a OneLink URL.
+2. A Universal Link, a URI scheme, or a deferred deep link sends the link to the SDK.
+3. The SDK calls `didResolveDeepLink` and gives the deep link result.
+4. Your app uses `deep_link_value` and the other parameters to show the correct content.
 
-> Check out the Unified Deep Linking docs for [iOS](https://dev.appsflyer.com/docs/ios-unified-deep-linking).
+> For more information, see [iOS unified deep linking](https://dev.appsflyer.com/hc/docs/ios-unified-deep-linking).
 
+1. Make a delegate that implements `AppsFlyerDeepLinkDelegate`, and set it on `AppsFlyerLib.shared().deepLinkDelegate`. See [Code setup](#code-setup).
+2. Implement `didResolveDeepLink`.
 
-Implementation:
-1. Create and register a delegate to receive the callbacks. Setup guide [here](#code-setup)
-2. Implement `didResolveDeepLink` methods from `DeepLinkDelegate` protocol
-
-
-Example:
 ```swift
-  func didResolveDeepLink(_ result: DeepLinkResult) {
-    print("didResolveDeepLink")
+func didResolveDeepLink(_ result: DeepLinkResult) {
     switch result.status {
-      case .notFound:
+    case .notFound:
         print("Deep link not found")
         return
-      case .failure:
-        print("Error: \(result.error)")
+    case .failure:
+        print("Error: \(String(describing: result.error))")
         return
-      case .found:
+    case .found:
         print("Deep link found")
+    @unknown default:
+        return
     }
-    
-    guard let deepLinkObj:DeepLink = result.deepLink else {
-      print("Could not extract deep link object")
-      return
-    }
-    if deepLinkObj.isDeferred {
-      print("This is a deferred deep link")
-    } else {
-      print("This is a direct deep link")
-    }
-    let deepLinkValue = deepLinkObj.deeplinkValue
-    print("The deep link value is: \(deepLinkValue ?? "Not Found")")
-  }
+    guard let deepLink = result.deepLink else { return }
+    print(deepLink.isDeferred ? "Deferred deep link" : "Direct deep link")
+    print("The deep link value is: \(deepLink.deeplinkValue ?? "Not found")")
+}
 ```
 
+## <a id="adobe"> Deep link data in Adobe
+
+The extension sends each deep link result to Adobe with the name `AppsFlyer Engagement Data`:
+
+- An Adobe Analytics `trackAction` call with the context data in the table below.
+- An Adobe Edge event. The XDM data is the same context data.
+
+The **Send attribution data** setting does not apply to deep link results. The extension sends them also when your app does not set a deep link delegate.
+
+| Result | Context data |
+| --- | --- |
+| `found` | The click event parameters and `is_deferred` (`1` for a deferred deep link, `0` for a direct deep link), each with the prefix `appsflyer.af_engagement_`. |
+| `notFound` | Empty. |
+| `failure` | Empty. |
+
+A deep link does not change the extension shared state.
+
+Your deep link delegate and the extension both receive the result. For more information, see [Track data with Adobe](/Docs/AdobeDataTracking.md).
 
 ---
-    
+
 # <a id="setup"> Setup
-This section is about setting up your app with deep links.
-###  <a id="code-setup"> Code Setup
-Add the following code to your `AppDelegate` class: 
+
+###  <a id="code-setup"> Code setup
+
+Set your delegates on `AppsFlyerLib.shared()` when you set up the SDK, in the completion block of `MobileCore.registerExtensions`. See [Set up the SDK and the extension](/Docs/BasicIntegration.md). The SDK keeps only weak references to its delegates. Keep strong references to them, for example as properties of your `AppDelegate`.
+
 ```swift
-  func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-    ...
-    // setup delegate for legacy deep links
-    AppsFlyerAdobeExtension.delegate = self
-    // setup delegate for  UDL
-    AppsFlyerAdobeExtension.deepLinkDelegate = self
-    ...
-  }
+@main
+class AppDelegate: UIResponder, UIApplicationDelegate {
+    let conversionListener = ConversionListener()
+    let deepLinkListener = DeepLinkListener()
 
-  // For Swift version < 4.2 replace function signature with the commented out code
-  // func application(_ application: UIApplication, continue userActivity: NSUserActivity, restorationHandler: @escaping ([Any]?) -> Void) -> Bool { // this line for Swift < 4.2
-  func application(_ application: UIApplication, continue userActivity: NSUserActivity, restorationHandler: @escaping ([UIUserActivityRestoring]?) -> Void) -> Bool {
-    // Make sure you are using `AppsFlyerAttribution` and not `AppsFlyerLib`
-    AppsFlyerAttribution.shared.continueUserActivity(userActivity: userActivity)
-    return true
-  }
-  
-  // Open URI-scheme for iOS 9 and above
-  func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey : Any] = [:]) -> Bool {
-    // Make sure you are using `AppsFlyerAttribution` and not `AppsFlyerLib`
-    AppsFlyerAttribution.shared.handleOpenUrl(open: url)
-    return true
-  }
-  // Create Legacy Delegate
-  extension AppDelegate : AppsFlyerLibDelegate {
-  func onAppOpenAttribution(_ attributionData: [AnyHashable : Any]) {
-    print("onAppOpenAttribution")
-  }
-  
-  func onAppOpenAttributionFailure(_ error: Error) {
-    print("onAppOpenAttributionFailure")
-  }
-  func onConversionDataFail(_ error: Error) {
-    print("onConversionDataFail")
-  }
-  func onConversionDataSuccess(_ conversionInfo: [AnyHashable : Any]) {
-    print("onConversionDataSuccess")
-  }
-}
-// Create UDL Delegate
-extension AppDelegate : DeepLinkDelegate {
-  func didResolveDeepLink(_ result: DeepLinkResult) {
-    print("didResolveDeepLink")
-  }
-}
-
-```
-
-If you use `SceneDelegate` make sure to add the following code as well in your `SceneDelegate` class:
-```swift
- func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
-    ...
-    if let userActivity = connectionOptions.userActivities.first {
-      self.scene(scene, continue: userActivity)
-    } else {
-      self.scene(scene, openURLContexts: connectionOptions.urlContexts)
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        MobileCore.registerExtensions([Identity.self, AppsFlyerAdobeExtension.self]) {
+            DispatchQueue.main.async {
+                // Set up the SDK here: initialize(devKey:appId:) and the delegates. See the basic integration guide.
+                AppsFlyerLib.shared().delegate = self.conversionListener
+                AppsFlyerLib.shared().deepLinkDelegate = self.deepLinkListener
+                // Pass the links that arrived before the setup. See "Links that open the app".
+                PendingLinks.release()
+            }
+        }
+        return true
     }
-    ...
-  }
-  func scene(_ scene: UIScene, continue userActivity: NSUserActivity){
-    // Make sure you are using `AppsFlyerAttribution` and not `AppsFlyerLib`
-    AppsFlyerAttribution.shared.continueUserActivity(userActivity: userActivity)
-  }
-  
-  func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>){
-    if let url = URLContexts.first?.url {
-      // Make sure you are using `AppsFlyerAttribution` and not `AppsFlyerLib`
-      AppsFlyerAttribution.shared.handleOpenUrl(open: url)}
-  }
+
+    // Universal Links
+    func application(_ application: UIApplication, continue userActivity: NSUserActivity,
+                     restorationHandler: @escaping ([UIUserActivityRestoring]?) -> Void) -> Bool {
+        PendingLinks.run { AppsFlyerLib.shared().continue(userActivity, restorationHandler: nil) }
+        return true
+    }
+
+    // URI scheme
+    func application(_ app: UIApplication, open url: URL,
+                     options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
+        PendingLinks.run { AppsFlyerLib.shared().handleOpen(url, options: options) }
+        return true
+    }
+}
+
+final class ConversionListener: NSObject, AppsFlyerLibDelegate {
+    func onConversionDataSuccess(_ conversionInfo: [AnyHashable: Any]) {}
+    func onConversionDataFail(_ error: Error) {}
+}
+
+final class DeepLinkListener: NSObject, AppsFlyerDeepLinkDelegate {
+    func didResolveDeepLink(_ result: DeepLinkResult) {}
+}
 ```
 
+If your app uses `SceneDelegate`, add this code to your `SceneDelegate` class too:
 
+```swift
+func scene(_ scene: UIScene, willConnectTo session: UISceneSession,
+           options connectionOptions: UIScene.ConnectionOptions) {
+    if let userActivity = connectionOptions.userActivities.first {
+        self.scene(scene, continue: userActivity)
+    } else {
+        self.scene(scene, openURLContexts: connectionOptions.urlContexts)
+    }
+}
+
+func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+    PendingLinks.run { AppsFlyerLib.shared().continue(userActivity, restorationHandler: nil) }
+}
+
+func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+    if let url = URLContexts.first?.url {
+        PendingLinks.run { AppsFlyerLib.shared().handleOpen(url, options: nil) }
+    }
+}
+```
+
+In 6.x, the extension had `AppsFlyerAttribution` to keep links until the SDK started. 7.x removes it. Your app keeps the links until the SDK setup is done. `PendingLinks` is in the next section.
+
+#### Links that open the app
+
+You set up the SDK in the completion block of `MobileCore.registerExtensions`. A link that opens the app can arrive before this block runs. If you pass the link to the SDK before you set up the SDK, your deep link delegate does not get the result. Keep the link until the setup is done, then pass it to the SDK.
+
+This example keeps the link calls in a queue. Use it on the main thread only.
+
+```swift
+enum PendingLinks {
+    private static var isReady = false
+    private static var actions: [() -> Void] = []
+
+    static func run(_ action: @escaping () -> Void) {
+        dispatchPrecondition(condition: .onQueue(.main))
+        if isReady {
+            action()
+        } else {
+            actions.append(action)
+        }
+    }
+
+    static func release() {
+        dispatchPrecondition(condition: .onQueue(.main))
+        isReady = true
+        actions.forEach { $0() }
+        actions.removeAll()
+    }
+}
+
+// Wrap each link call in PendingLinks.run, as in the code setup above.
+
+// In the completion block of MobileCore.registerExtensions, after the SDK setup:
+PendingLinks.release()
+```
+
+The sample app in this repository uses this approach.
 
 ###  <a id="deeplink-setup">  Deeplink Setup
 <a id="universal-links"> **Universal links**</br>

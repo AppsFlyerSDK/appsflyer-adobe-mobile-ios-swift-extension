@@ -1,16 +1,28 @@
 #!/bin/bash
+# Moves releasenotes.<X.Y.Z> into RELEASENOTES.md as a "### X.Y.Z" section and deletes the file.
+# Each line becomes a "* " item; a line that already starts with "* " or "- " keeps its marker.
+# Usage: release.sh X.Y.Z
+set -euo pipefail
 
-releaseVersion=$1
+version="${1:-}"
+notes="releasenotes.$version"
 
-sed -r -i '' "s/version_plugin = \'[0-9]+\.[0-9]+\.[0-9]+.*\'/version_plugin = \'$releaseVersion\'/g" AppsFlyerAdobeAEPExtension-qa.podspec
-sed -i '' "s/s.name             = \'AppsFlyerAdobeAEPExtension-qa\'/s.name             = \'AppsFlyerAdobeAEPExtension\'/g" AppsFlyerAdobeAEPExtension-qa.podspec
-mv AppsFlyerAdobeAEPExtension-qa.podspec AppsFlyerAdobeAEPExtension.podspec
+if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "Usage: release.sh X.Y.Z (got '$version')" >&2
+    exit 1
+fi
+if [[ ! -f "$notes" ]]; then
+    echo "$notes is missing" >&2
+    exit 1
+fi
 
-sed -r -i '' "s/(.*pod \'AppsFlyerAdobeAEPExtension)-qa\'(.*)/\1\',\'$releaseVersion\'/g" AdobeAEPSample/Podfile
-
-sed -i '' 's/^/* /' "releasenotes.$releaseVersion"
-NEW_VERSION_RELEASE_NOTES=$(cat "releasenotes.$releaseVersion")
-NEW_VERSION_SECTION="### $releaseVersion\n$NEW_VERSION_RELEASE_NOTES\n\n"
-echo -e "$NEW_VERSION_SECTION$(cat RELEASENOTES.md)" > RELEASENOTES.md
-
-rm -r "releasenotes.$releaseVersion"
+new_file="$(mktemp)"
+{
+    printf '### %s\n' "$version"
+    awk 'NF { if ($0 ~ /^[*-] /) print; else print "* " $0 }' "$notes"
+    printf '\n'
+    cat RELEASENOTES.md
+} > "$new_file"
+mv "$new_file" RELEASENOTES.md
+rm "$notes"
+echo "Added $version to RELEASENOTES.md"
