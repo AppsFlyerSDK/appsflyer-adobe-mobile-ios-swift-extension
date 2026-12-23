@@ -2,6 +2,7 @@
 # Checks that EXTENSION_VERSION agrees with the branch, runs the tests, and creates tag <X.Y.Z>-rc<N>.
 # The tag never moves. For new changes after the tag, create the next RC branch (rc<N+1>).
 # A push that changes only the release notes does not start this workflow.
+# You can also start it by hand on a release branch. On any other branch, the version check fails.
 name: Release plugin to QA
 
 on:
@@ -11,6 +12,7 @@ on:
     paths-ignore:
       - RELEASENOTES.md
       - releasenotes.*
+  workflow_dispatch:
 
 concurrency:
   group: release-qa-${{ github.ref }}
