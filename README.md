@@ -51,7 +51,7 @@ The extension is a bridge between Adobe and AppsFlyer. Your app owns all AppsFly
 9. Pass links to the SDK directly: `AppsFlyerLib.shared().continue(_:restorationHandler:)` and `AppsFlyerLib.shared().handleOpen(_:options:)`. A link that opens the app can arrive before you set up the SDK. Keep it and pass it after the setup, or your deep link delegate does not get the result. See [Deep linking](/Docs/DeepLink.md#code-setup).
 10. Remove `onAppOpenAttribution` and `onAppOpenAttributionFailure` from your delegate. The SDK 7 `AppsFlyerLibDelegate` does not have them. Use unified deep linking.
 11. Rename `DeepLinkDelegate` to `AppsFlyerDeepLinkDelegate` in your code.
-12. Remove the unused fields from the Adobe Launch configuration. See [Launch configuration](/Docs/BasicIntegration.md#launch-configuration).
+12. Keep the AppsFlyer iOS App ID, Dev Key, Debug Mode, and Wait for ECID fields in the Adobe Launch configuration. 7.x ignores them, but app versions with extension 6.x read them, and do not start the AppsFlyer SDK without the app ID and the dev key. Remove these fields only when no app version with 6.x is in use. See [Launch configuration](/Docs/BasicIntegration.md#launch-configuration).
 13. Read the behavior changes below. Update your Adobe reports if they use an affected output.
 
 ### Removed API
