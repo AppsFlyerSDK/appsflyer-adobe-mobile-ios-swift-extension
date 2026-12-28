@@ -39,11 +39,11 @@ The shared state contains:
 
 For more information about the keys, see [Conversion data payloads and scenarios](https://support.appsflyer.com/hc/en-us/articles/360000726098-Conversion-data-payloads-and-scenarios).
 
-> The data elements work only when the **Send attribution data** setting is on in the Launch configuration.
+> The data elements work only when the **Send attribution data to Adobe Analytics** setting is on in the Launch configuration.
 
 ##  <a id="attr-data"> Attribution data in Adobe
 
-When the **Send attribution data** setting is on, the extension sends the conversion data to Adobe with the name `AppsFlyer Attribution Data`:
+When the **Send attribution data to Adobe Analytics** setting is on, the extension sends the conversion data to Adobe with the name `AppsFlyer Attribution Data`:
 
 - An Adobe Analytics `trackAction` call.
 - An Adobe Edge event. The XDM data is the same context data as in the Analytics call.
@@ -147,7 +147,7 @@ The rules:
 2. For a `found` result, the extension also adds `is_deferred`. The value is `"1"` for a deferred deep link and `"0"` for a direct deep link.
 3. Each key has the prefix `appsflyer.af_engagement_`.
 4. For `notFound` and `failure` results, the context data is empty. The extension logs the status.
-5. The **Send attribution data** setting does not apply to deep link results.
+5. The **Send attribution data to Adobe Analytics** setting does not apply to deep link results.
 6. The extension does not add `appsflyer_id` to deep link data.
 7. A deep link does not change the extension shared state.
 8. Your deep link delegate and the extension both receive the result.
@@ -186,4 +186,4 @@ The extension adds the Adobe Experience Cloud ID (ECID) to the attribution data 
 - If Identity is registered but does not have the ECID yet, the extension waits up to 5 seconds. If the ECID does not arrive in this time, the extension sends the attribution data without the ECID.
 - If Identity is not registered, the extension sends the attribution data without the ECID.
 
-In 7.x, the extension does not set the ECID as the AppsFlyer customer user ID. The **Wait for ECID** setting is not used. To set the ECID as the customer user ID, see [Use the ECID as the customer user ID](/Docs/BasicIntegration.md#use-the-ecid-as-the-customer-user-id).
+In 7.x, the extension does not set the ECID as the AppsFlyer customer user ID. The **Delay SDK start until ECID is available** setting is not used. To set the ECID as the customer user ID, see [Use the ECID as the customer user ID](/Docs/BasicIntegration.md#use-the-ecid-as-the-customer-user-id).

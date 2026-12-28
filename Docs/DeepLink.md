@@ -92,7 +92,7 @@ The extension sends each deep link result to Adobe with the name `AppsFlyer Enga
 - An Adobe Analytics `trackAction` call with the context data in the table below.
 - An Adobe Edge event. The XDM data is the same context data.
 
-The **Send attribution data** setting does not apply to deep link results. The extension sends them also when your app does not set a deep link delegate.
+The **Send attribution data to Adobe Analytics** setting does not apply to deep link results. The extension sends them also when your app does not set a deep link delegate.
 
 | Result | Context data |
 | --- | --- |

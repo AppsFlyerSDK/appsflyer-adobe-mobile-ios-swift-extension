@@ -99,21 +99,26 @@ The SDK does not keep the customer user ID between app launches. Set it on each 
 
 ## <a id="launch-configuration"> Launch configuration
 
-Set the extension settings in the Adobe Launch dashboard.
+Set the extension settings in the Adobe Launch dashboard. The settings form has two tabs:
 
-<img src="../gitresources/LaunchAFInitNew.png" width="550" >
+- **SDK 7**: for apps with extension 7.x. This tab opens by default.
+- **SDK 6**: for app versions with extension 6.x.
 
-| Setting  | Used in 7.x | Description   |
-| -------- | ----------- | ------------- |
-| Bind in-app events for | Yes | The Adobe events that go to AppsFlyer as in-app events. See [In-app events](/Docs/InAppEvents.md). |
-| Send attribution data | Yes | Send the AppsFlyer conversion data to Adobe. Data elements need this setting. See [Track data with Adobe](/Docs/AdobeDataTracking.md). |
-| AppsFlyer iOS App ID | No | Set the app ID in your code with `initialize(devKey:appId:)`. |
-| AppsFlyer Dev Key | No | Set the dev key in your code with `initialize(devKey:appId:)`. |
-| Debug Mode | No | Set `AppsFlyerLib.shared().isDebug` in your code. |
-| Wait for ECID | No | Set the customer user ID in your code. See [Use the ECID as the customer user ID](#use-the-ecid-as-the-customer-user-id). |
+<img src="../gitresources/LaunchAFSettingsSDK7.png" width="550" >
 
-The extension ignores the fields that 7.x does not use.
+| Setting  | Tab | Used in 7.x | Description   |
+| -------- | --- | ----------- | ------------- |
+| Bind in-app events for | SDK 7 and SDK 6 | Yes | The Adobe events that go to AppsFlyer as in-app events. See [In-app events](/Docs/InAppEvents.md). |
+| Send attribution data to Adobe Analytics | SDK 7 and SDK 6 | Yes | Send the AppsFlyer conversion data to Adobe Analytics and Adobe Edge. Data elements need this setting. See [Track data with Adobe](/Docs/AdobeDataTracking.md). |
+| AppsFlyer iOS App ID | SDK 6 | No | Set the app ID in your code with `initialize(devKey:appId:)`. |
+| AppsFlyer Dev Key | SDK 6 | No | Set the dev key in your code with `initialize(devKey:appId:)`. |
+| Debug Mode | SDK 6 | No | Set `AppsFlyerLib.shared().isDebug` in your code. |
+| Delay SDK start until ECID is available | SDK 6 | No | Set the customer user ID in your code. See [Use the ECID as the customer user ID](#use-the-ecid-as-the-customer-user-id). |
 
-> **Important:** Keep these fields in the Launch configuration while any version of your app with extension 6.x is in use. All app versions share one Launch configuration. Extension 6.x reads the app ID and the dev key from it, and does not start the AppsFlyer SDK without them. Remove the fields only when no app version with 6.x is in use.
+The extension ignores the settings that 7.x does not use.
 
-> Note: Use **Send attribution data** only if you work only with ad networks that allow you to share user-level data with third-party tools.
+> **Important:** Do not clear the values in the **SDK 6** tab while any version of your app with extension 6.x is in use. All app versions share one Launch configuration. Extension 6.x reads the app ID and the dev key from it, and does not start the AppsFlyer SDK without them. Clear the values only when no app version with 6.x is in use.
+
+If you have version 1.1.0 of the form, you see all settings on one page, and the same rules apply.
+
+> Note: Use **Send attribution data to Adobe Analytics** only if you work only with ad networks that allow you to share user-level data with third-party tools.
