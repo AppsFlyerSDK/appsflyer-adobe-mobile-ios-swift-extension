@@ -112,6 +112,8 @@ Set the extension settings in the Adobe Launch dashboard.
 | Debug Mode | No | Set `AppsFlyerLib.shared().isDebug` in your code. |
 | Wait for ECID | No | Set the customer user ID in your code. See [Use the ECID as the customer user ID](#use-the-ecid-as-the-customer-user-id). |
 
-The extension ignores the fields that 7.x does not use. You can remove them from your Launch configuration.
+The extension ignores the fields that 7.x does not use.
+
+> **Important:** Keep these fields in the Launch configuration while any version of your app with extension 6.x is in use. All app versions share one Launch configuration. Extension 6.x reads the app ID and the dev key from it, and does not start the AppsFlyer SDK without them. Remove the fields only when no app version with 6.x is in use.
 
 > Note: Use **Send attribution data** only if you work only with ad networks that allow you to share user-level data with third-party tools.
