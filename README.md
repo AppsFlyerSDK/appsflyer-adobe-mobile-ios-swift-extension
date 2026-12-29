@@ -51,7 +51,7 @@ The extension is a bridge between Adobe and AppsFlyer. Your app owns all AppsFly
 9. Pass links to the SDK directly: `AppsFlyerLib.shared().continue(_:restorationHandler:)` and `AppsFlyerLib.shared().handleOpen(_:options:)`. A link that opens the app can arrive before you set up the SDK. Keep it and pass it after the setup, or your deep link delegate does not get the result. See [Deep linking](/Docs/DeepLink.md#code-setup).
 10. Remove `onAppOpenAttribution` and `onAppOpenAttributionFailure` from your delegate. The SDK 7 `AppsFlyerLibDelegate` does not have them. Use unified deep linking.
 11. Rename `DeepLinkDelegate` to `AppsFlyerDeepLinkDelegate` in your code.
-12. Keep the AppsFlyer iOS App ID, Dev Key, Debug Mode, and Wait for ECID fields in the Adobe Launch configuration. 7.x ignores them, but app versions with extension 6.x read them, and do not start the AppsFlyer SDK without the app ID and the dev key. Remove these fields only when no app version with 6.x is in use. See [Launch configuration](/Docs/BasicIntegration.md#launch-configuration).
+12. Keep the values of **AppsFlyer iOS App ID**, **AppsFlyer Dev Key**, **Debug Mode**, and **Delay SDK start until ECID is available** in the Adobe Launch configuration. They are in the **SDK 6** tab of the settings form. 7.x ignores them, but app versions with extension 6.x read them, and do not start the AppsFlyer SDK without the app ID and the dev key. Clear these values only when no app version with 6.x is in use. See [Launch configuration](/Docs/BasicIntegration.md#launch-configuration).
 13. Read the behavior changes below. Update your Adobe reports if they use an affected output.
 
 ### Removed API
@@ -88,10 +88,10 @@ The extension is a bridge between Adobe and AppsFlyer. Your app owns all AppsFly
 | Customer user ID | The extension set the ECID as the customer user ID. | The extension does not set it. Your app sets it before `start()`, on each app launch. |
 | Your delegates | Your app set them on `AppsFlyerAdobeExtension`. | Your app sets them on `AppsFlyerLib.shared()`. Your delegates and the extension both receive the results. |
 | Deep link results to Adobe | Adobe received deep link data only if your app set `AppsFlyerAdobeExtension.deepLinkDelegate`. `notFound` and `failure` sent nothing. | Adobe receives `AppsFlyer Engagement Data` for each result. For `notFound` and `failure`, the data is empty. |
-| Deep link results and **Send attribution data** | Adobe received deep link data only when the setting was on. | Adobe receives deep link data for each result. The setting does not apply. |
+| Deep link results and **Send attribution data to Adobe Analytics** | Adobe received deep link data only when the setting was on. | Adobe receives deep link data for each result. The setting does not apply. |
 | Deep link shared state | A deep link changed the extension shared state. | A deep link does not change the shared state. Only the first-launch conversion data sets it. |
 | `onAppOpenAttribution` engagement | Adobe received `AppsFlyer Engagement Data`. | Removed. Engagement data comes from deep link results only. |
-| **Send attribution data** value | On for any number with the integer part 1, for example `1.5`. | On only for `true` or the number `1`. |
+| **Send attribution data to Adobe Analytics** value | On for any number with the integer part 1, for example `1.5`. | On only for `true` or the number `1`. |
 | Unknown `inAppEventSetting` value | Edge events went to AppsFlyer. | No events go to AppsFlyer (`none`). |
 | `trackAction` and `trackState` in one Analytics event, with `all` | Two in-app events. | One in-app event, with the action name. |
 | Edge event name | `data.eventName` replaced `xdm.eventName`. | `xdm.eventName`. If it is not set, the Adobe event name. |

@@ -14,7 +14,7 @@ For more information, see the [rich in-app events guide](https://support.appsfly
 
 The extension sends Adobe Analytics events and Adobe Edge events to AppsFlyer as in-app events. In the Adobe Launch configuration of the extension, select the in-app event setting for your app:
 
-<img src="../gitresources/LaunchAFInitNew.png" width="550" >
+<img src="../gitresources/LaunchAFSettingsSDK7.png" width="550" >
 
 | Setting | Adobe Analytics events | Adobe Edge events |
 | ------- | ---------------------- | ----------------- |
